@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career Path Finder – Firebase Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <!-- Firebase SDK (compat for easy HTML use) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --primary: #6200EE;
+      --primary-light: #B794F4;
+      --tertiary: #03DAC6;
+      --secondary: #9581FF;
+      --bg: #121212;
+      --surface: #1E1E1E;
+      --surface-variant: #2A2A2A;
+      --on-bg: #E8E8E8;
+      --on-surface: #E0E0E0;
+      --on-surface-var: #A0A0A0;
+      --on-primary-container: #F3E8FF;
+      --primary-container: #3700B3;
+      --radius: 16px;
+      --success: #43E695;
+      --error: #ff4d6d;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0a0014 0%, #12001e 40%, #001018 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px 60px;
+      color: #fff;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .header h1 {
+      font-size: 2rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #B794F4, #03DAC6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header .sub {
+      color: #777;
+      font-size: 0.82rem;
+      margin-top: 4px;
+    }
+
+    /* Firebase badge */
+    .firebase-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 160, 0, 0.12);
+      border: 1px solid rgba(255, 160, 0, 0.3);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.72rem;
+      color: #FFA000;
+      font-weight: 600;
+      margin: 10px 0 22px;
+    }
+
+    .firebase-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #FFA000;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    /* ── Outer Nav Tabs ── */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .nav-tab {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1.5px solid #3a3a3a;
+      background: transparent;
+      color: #999;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s;
+    }
+
+    .nav-tab:hover {
+      border-color: var(--secondary);
+      color: #ddd;
+    }
+
+    .nav-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* ── Phone Frame ── */
+    .phone {
+      width: 375px;
+      height: 790px;
+      background: #000;
+      border-radius: 48px;
+      border: 8px solid #222;
+      box-shadow: 0 0 0 2px #444, 0 40px 80px rgba(98, 0, 238, 0.35), 0 0 60px rgba(3, 218, 198, 0.12);
+      overflow: hidden;
+      position: relative;
+      transition: transform 0.4s ease;
+    }
+
+    .phone:hover {
+      transform: rotateY(-3deg) rotateX(2deg);
+    }
+
+    /* Status bar */
+    .status-bar {
+      height: 28px;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-size: 11px;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .status-user {
+      font-size: 9px;
+      color: var(--tertiary);
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      width: 100%;
+      height: calc(790px - 28px - 52px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+
+    .screen::-webkit-scrollbar {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    #splash.active,
+    #signup.active {
+      display: flex;
+    }
+
+    /* ── Splash ── */
+    #splash {
+      background: linear-gradient(180deg, #6200EE 0%, #03DAC6 100%);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .splash-content {
+      text-align: center;
+      animation: splashIn 1s ease;
+    }
+
+    @keyframes splashIn {
+      from {
+        opacity: 0;
+        transform: scale(0.6)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1)
+      }
+    }
+
+    .splash-logo {
+      font-size: 5rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 30px rgba(255, 255, 255, 0.4);
+    }
+
+    .splash-sub {
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    .splash-dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 28px;
+    }
+
+    .splash-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.5);
+      animation: dpulse 1.4s infinite;
+    }
+
+    .splash-dot:nth-child(2) {
+      animation-delay: .2s
+    }
+
+    .splash-dot:nth-child(3) {
+      animation-delay: .4s
+    }
+
+    @keyframes dpulse {
+
+      0%,
+      80%,
+      100% {
+        opacity: .4;
+        transform: scale(1)
+      }
+
+      40% {
+        opacity: 1;
+        transform: scale(1.3)
+      }
+    }
+
+    .splash-firebase {
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 20px;
+    }
+
+    /* ── Home ── */
+    #home {
+      background: var(--bg);
+      padding: 16px;
+    }
+
+    .hero-card {
+      background: var(--primary-container);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 20px rgba(98, 0, 238, 0.35);
+    }
+
+    .hero-card .welcome {
+      font-size: 0.82rem;
+      color: rgba(243, 232, 255, 0.7);
+    }
+
+    .hero-card .app-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--on-primary-container);
+      line-height: 1.2;
+    }
+
+    .hero-card .tagline {
+      font-size: 0.85rem;
+      color: rgba(243, 232, 255, 0.7);
+      margin-top: 6px;
+    }
+
+    .hero-user {
+      font-size: 0.8rem;
+      color: var(--tertiary);
+      margin-top: 8px;
+      font-weight: 600;
+      min-height: 18px;
+    }
+
+    .action-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .action-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .action-card.purple {
+      background: #9581FF;
+    }
+
+    .action-card.teal {
+      background: #1a4a47;
+      border: 1px solid #03DAC640;
+    }
+
+    .action-card.gray {
+      background: var(--surface-variant);
+    }
+
+    .action-icon {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .action-text .title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .action-text .desc {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.72);
+      margin-top: 2px;
+    }
+
+    /* ── Assessment ── */
+    #assessment {
+      background: var(--bg);
+      padding: 16px;
+    }
+
+    .assess-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .assess-hdr .s-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-light);
+    }
+
+    .assess-hdr .q-cnt {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--on-bg);
+      background: var(--surface-variant);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .prog-wrap {
+      background: var(--surface-variant);
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .q-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      margin-bottom: 12px;
+    }
+
+    .q-text {
+      font-size: 1rem;
+      color: var(--on-surface);
+      text-align: center;
+      margin-bottom: 24px;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    .q-cat {
+      font-size: 0.68rem;
+      background: rgba(98, 0, 238, 0.25);
+      color: var(--primary-light);
+      border-radius: 10px;
+      padding: 2px 8px;
+      margin-bottom: 16px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      background: transparent;
+      border: 1.5px solid #383838;
+      border-radius: 12px;
+      padding: 11px 16px;
+      color: var(--on-surface);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 7px;
+      transition: all 0.2s;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .opt-btn:hover {
+      border-color: var(--primary-light);
+      background: rgba(98, 0, 238, 0.18);
+      color: #fff;
+    }
+
+    .opt-btn.selected {
+      border-color: var(--secondary);
+      background: rgba(149, 129, 255, 0.2);
+      color: #fff;
+    }
+
+    .loading-q {
+      text-align: center;
+      color: var(--on-surface-var);
+      font-size: 0.85rem;
+      padding: 40px 0;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      border: 3px solid #333;
+      border-top-color: var(--primary-light);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 8px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Dashboard ── */
+    #dashboard {
+      background: var(--bg);
+      padding: 16px;
+    }
+
+    .dash-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--on-bg);
+      margin-bottom: 20px;
+    }
+
+    .progress-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .prog-label {
+      font-size: 0.78rem;
+      color: var(--on-surface-var);
+      margin-bottom: 4px;
+    }
+
+    .prog-pct {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--primary-light);
+      line-height: 1;
+    }
+
+    .prog-hint {
+      font-size: 0.7rem;
+      color: var(--on-surface-var);
+      margin-top: 4px;
+    }
+
+    .ring-svg {
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--surface-variant);
+      stroke-width: 8;
+    }
+
+    .ring-fill {
+      fill: none;
+      stroke: var(--primary-light);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 213;
+      stroke-dashoffset: 213;
+      transition: stroke-dashoffset 1.2s ease;
+    }
+
+    .dash-section {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--on-bg);
+      margin-bottom: 10px;
+    }
+
+    .act-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(42, 42, 42, 0.5);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 9px;
+    }
+
+    .act-ico {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .act-info {
+      flex: 1;
+    }
+
+    .act-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .act-date {
+      font-size: 0.7rem;
+      color: var(--on-surface-var);
+      margin-top: 2px;
+    }
+
+    .act-score {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-light);
+    }
+
+    /* Stats strip */
+    .stats-strip {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--secondary);
+    }
+
+    .stat-lbl {
+      font-size: 0.62rem;
+      color: var(--on-surface-var);
+      margin-top: 2px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px;
+      background: var(--primary);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background 0.2s;
+    }
+
+    .back-btn:hover {
+      background: #7B22FF;
+    }
+
+    /* ── Result ── */
+    #result {
+      background: var(--bg);
+      padding: 16px;
+    }
+
+    .res-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--on-bg);
+      margin-bottom: 14px;
+    }
+
+    .radar-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .rec-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--on-bg);
+      margin-bottom: 8px;
+    }
+
+    .rec-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-variant);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 7px;
+    }
+
+    .rec-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rec-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .rec-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .rec-match {
+      font-size: 0.78rem;
+      color: var(--on-surface-var);
+    }
+
+    .rec-bar-wrap {
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      margin-top: 4px;
+      width: 80px;
+      overflow: hidden;
+    }
+
+    .rec-bar {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    /* ── protocol warning banner ── */
+    .proto-warn {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #b71c1c, #d32f2f);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .proto-warn a {
+      color: #FFD54F;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .proto-warn.show {
+      display: block;
+    }
+
+    /* ── Firebase Status Screen ── */
+    #firebaseStatus {
+      background: var(--bg);
+      padding: 16px;
+    }
+
+    .fb-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--on-bg);
+      margin-bottom: 4px;
+    }
+
+    .fb-subtitle {
+      font-size: 0.72rem;
+      color: var(--on-surface-var);
+      margin-bottom: 18px;
+    }
+
+    .fb-check-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .fb-check-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .fb-project-info {
+      background: var(--surface-variant);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .fb-proj-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid #333;
+      font-size: 0.7rem;
+    }
+
+    .fb-proj-row:last-child {
+      border-bottom: none;
+    }
+
+    .fb-proj-key {
+      color: var(--on-surface-var);
+    }
+
+    .fb-proj-val {
+      color: var(--tertiary);
+      font-weight: 600;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .diag-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 8px;
+      border-left: 4px solid #444;
+      transition: border-color 0.3s;
+    }
+
+    .diag-card.ok {
+      border-color: #43E695;
+    }
+
+    .diag-card.fail {
+      border-color: #ff4d6d;
+    }
+
+    .diag-card.warn {
+      border-color: #FFC107;
+    }
+
+    .diag-card.pend {
+      border-color: #9581FF;
+    }
+
+    .diag-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .diag-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .diag-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+
+    .diag-badge.ok {
+      background: rgba(67, 230, 149, 0.18);
+      color: #43E695;
+    }
+
+    .diag-badge.fail {
+      background: rgba(255, 77, 109, 0.18);
+      color: #ff4d6d;
+    }
+
+    .diag-badge.warn {
+      background: rgba(255, 193, 7, 0.18);
+      color: #FFC107;
+    }
+
+    .diag-badge.pend {
+      background: rgba(149, 129, 255, 0.18);
+      color: #9581FF;
+    }
+
+    .diag-detail {
+      font-size: 0.68rem;
+      color: var(--on-surface-var);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    /* ── Sign Up / Login ── */
+    #signup {
+      background: linear-gradient(180deg, var(--primary) 0%, var(--bg) 55%);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 28px 22px;
+      width: calc(100% - 40px);
+      margin: auto;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 20px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #666;
+      transition: all 0.2s;
+    }
+
+    .auth-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .auth-form {
+      display: none;
+    }
+
+    .auth-form.active {
+      display: block;
+    }
+
+    .inp-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .inp-wrap .ico {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    .inp-wrap input {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid #333;
+      border-radius: 12px;
+      padding: 11px 12px 11px 38px;
+      color: var(--on-surface);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.83rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .inp-wrap input:focus {
+      border-color: var(--primary-light);
+    }
+
+    .inp-wrap input::placeholder {
+      color: #444;
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .auth-btn {
+      width: 100%;
+      background: var(--primary);
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .auth-btn:hover {
+      background: #7B22FF;
+    }
+
+    .auth-btn:disabled {
+      background: #444;
+      cursor: not-allowed;
+    }
+
+    .auth-msg {
+      font-size: 0.75rem;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .auth-msg.success {
+      color: var(--success);
+    }
+
+    .auth-msg.error {
+      color: var(--error);
+    }
+
+    /* ── Bottom Nav ── */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      background: rgba(14, 14, 14, 0.97);
+      border-top: 1px solid #2a2a2a;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+
+    .bot-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      background: none;
+      border: none;
+      color: #555;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 8.5px;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .bot-btn.active,
+    .bot-btn:hover {
+      color: var(--primary-light);
+    }
+
+    .bot-btn .ico {
+      font-size: 17px;
+    }
+
+    /* Logout button */
+    .logout-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 77, 109, 0.15);
+      border: 1px solid rgba(255, 77, 109, 0.3);
+      border-radius: 10px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 0.72rem;
+      color: #ff4d6d;
+      font-weight: 600;
+      margin-top: 12px;
+      transition: background 0.2s;
+    }
+
+    .logout-chip:hover {
+      background: rgba(255, 77, 109, 0.28);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e1e1e;
+      border: 1px solid #333;
+      color: #ddd;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 9999;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Padding for screens with bottom nav */
+    #home,
+    #assessment,
+    #dashboard,
+    #result {
+      padding-bottom: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <h1>Career Path Finder</h1>
+    <div class="sub">Interactive Preview — Firebase Connected</div>
+  </div>
+
+  <div class="firebase-badge">
+    <div class="firebase-dot"></div>
+    🔥 Connected to Firebase — career-path-finder-7aa56
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showScreen('splash')">🚀 Splash</button>
+    <button class="nav-tab" onclick="showScreen('home')">🏠 Home</button>
+    <button class="nav-tab" onclick="showScreen('assessment')">📝 Assessment</button>
+    <button class="nav-tab" onclick="showScreen('dashboard')">📊 Dashboard</button>
+    <button class="nav-tab" onclick="showScreen('result')">🎯 Results</button>
+    <button class="nav-tab" onclick="showScreen('signup')">👤 Account</button>
+    <button class="nav-tab" onclick="showScreen('firebaseStatus')">🔥 DB Status</button>
+  </div>
+
+  <div class="phone">
+    <!-- Status bar -->
+    <div class="status-bar">
+      <span id="clock">00:46</span>
+      <span class="status-user" id="statusUser">Not signed in</span>
+      <span>▌▌▌ 🔋</span>
+    </div>
+
+    <!-- ═══ SPLASH ═══ -->
+    <div class="screen active" id="splash">
+      <div class="splash-content">
+        <div class="splash-logo">CPF</div>
+        <div class="splash-sub">Career Path Finder</div>
+        <div class="splash-dots">
+          <div class="splash-dot"></div>
+          <div class="splash-dot"></div>
+          <div class="splash-dot"></div>
+        </div>
+        <div class="splash-firebase">🔥 Powered by Firebase</div>
+      </div>
+    </div>
+
+    <!-- ═══ HOME ═══ -->
+    <div class="screen" id="home">
+      <div style="padding:16px">
+        <div class="hero-card">
+          <div class="welcome">Welcome to</div>
+          <div class="app-title">Career Path Finder</div>
+          <div class="tagline">Discover your future today.</div>
+          <div class="hero-user" id="heroUser">👋 Loading...</div>
+        </div>
+
+        <div class="action-card purple" onclick="showScreen('assessment')">
+          <div class="action-icon">📝</div>
+          <div class="action-text">
+            <div class="title">Start Assessment</div>
+            <div class="desc">Take the quiz to find your path.</div>
+          </div>
+        </div>
+        <div class="action-card teal" onclick="showScreen('dashboard')">
+          <div class="action-icon">📊</div>
+          <div class="action-text">
+            <div class="title">View Dashboard</div>
+            <div class="desc">Track your progress and results.</div>
+          </div>
+        </div>
+        <div class="action-card gray" onclick="showScreen('signup')">
+          <div class="action-icon">👤</div>
+          <div class="action-text">
+            <div class="title">Sign Up / Login</div>
+            <div class="desc">Save your progress to the cloud.</div>
+          </div>
+        </div>
+
+        <div class="stats-strip" style="margin-top:12px">
+          <div class="stat-box">
+            <div class="stat-val" id="statQuestions">—</div>
+            <div class="stat-lbl">Questions</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statCareers">—</div>
+            <div class="stat-lbl">Careers</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statUsers">—</div>
+            <div class="stat-lbl">DB Docs</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ASSESSMENT ═══ -->
+    <div class="screen" id="assessment">
+      <div style="padding:16px">
+        <div class="assess-hdr">
+          <span class="s-title">Assessment</span>
+          <span class="q-cnt" id="qCounter">—/—</span>
+        </div>
+
+        <div class="prog-wrap">
+          <div class="prog-fill" id="progFill" style="width:0%"></div>
+        </div>
+
+        <div class="q-card" id="qCard">
+          <div class="loading-q">
+            <div class="spinner"></div>
+            <div>Loading questions from Firestore…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="screen" id="dashboard">
+      <div style="padding:16px">
+        <div class="dash-title">Dashboard</div>
+
+        <div class="progress-card">
+          <div>
+            <div class="prog-label">Overall Progress</div>
+            <div class="prog-pct" id="dashPct">0%</div>
+            <div class="prog-hint">Good job! Keep going.</div>
+          </div>
+          <svg width="80" height="80" viewBox="0 0 80 80" class="ring-svg">
+            <circle class="ring-bg" cx="40" cy="40" r="34" />
+            <circle class="ring-fill" cx="40" cy="40" r="34" id="ringFill" />
+          </svg>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-box">
+            <div class="stat-val" id="dashQCount">—</div>
+            <div class="stat-lbl">Questions Loaded</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="dashCCount">—</div>
+            <div class="stat-lbl">Career Paths</div>
+          </div>
+        </div>
+
+        <div class="dash-section">Recent Activities</div>
+
+        <div class="act-item">
+          <div class="act-ico" style="background:rgba(67,230,149,0.15)">✅</div>
+          <div class="act-info">
+            <div class="act-name">Memory Test</div>
+            <div class="act-date">2 hours ago</div>
+          </div>
+          <div class="act-score">9/10</div>
+        </div>
+        <div class="act-item">
+          <div class="act-ico" style="background:rgba(149,129,255,0.15)">✅</div>
+          <div class="act-info">
+            <div class="act-name">Personality Quiz</div>
+            <div class="act-date">Yesterday</div>
+          </div>
+          <div class="act-score">Complete</div>
+        </div>
+        <div class="act-item">
+          <div class="act-ico" style="background:rgba(255,193,7,0.15)">⏳</div>
+          <div class="act-info">
+            <div class="act-name">Logical Reasoning</div>
+            <div class="act-date">Pending</div>
+          </div>
+          <div class="act-score">—</div>
+        </div>
+
+        <div id="dashAuthInfo" style="margin-top:14px;font-size:0.75rem;color:var(--on-surface-var);text-align:center">
+        </div>
+        <button class="back-btn" onclick="showScreen('home')">↩ Back to Home</button>
+      </div>
+    </div>
+
+    <!-- ═══ RESULT ═══ -->
+    <div class="screen" id="result">
+      <div style="padding:16px">
+        <div class="res-title">Your Career Analysis</div>
+        <div class="radar-wrap">
+          <canvas id="radarCanvas" width="250" height="250"></canvas>
+        </div>
+        <div class="rec-title">Top Recommendations</div>
+        <div id="recList">
+          <div class="loading-q">
+            <div class="spinner"></div>
+            <div>Loading careers from Firestore…</div>
+          </div>
+        </div>
+        <button class="back-btn" onclick="showScreen('home')" style="margin-top:14px">↩ Back to Home</button>
+      </div>
+    </div>
+
+    <!-- ═══ SIGN UP / LOGIN ═══ -->
+    <div class="screen" id="signup">
+      <div class="auth-card" id="authCard">
+        <div class="auth-tabs">
+          <div class="auth-tab active" id="tabSignup" onclick="switchAuthTab('signup')">Sign Up</div>
+          <div class="auth-tab" id="tabLogin" onclick="switchAuthTab('login')">Log In</div>
+        </div>
+
+        <!-- Sign Up Form -->
+        <div class="auth-form active" id="formSignup">
+          <div class="inp-wrap">
+            <span class="ico">👤</span>
+            <input type="text" placeholder="Full Name" id="signupName" />
+          </div>
+          <div class="inp-wrap">
+            <span class="ico">✉️</span>
+            <input type="email" placeholder="Email" id="signupEmail" />
+          </div>
+          <div class="inp-wrap">
+            <span class="ico">🔒</span>
+            <input type="password" placeholder="Password (min 6 chars)" id="signupPw" />
+            <button class="eye-btn" onclick="togglePw('signupPw',this)">👁️</button>
+          </div>
+          <button class="auth-btn" id="signupBtn" onclick="doSignup()">
+            <span>Create Account</span>
+          </button>
+          <div class="auth-msg" id="signupMsg"></div>
+        </div>
+
+        <!-- Login Form -->
+        <div class="auth-form" id="formLogin">
+          <div class="inp-wrap">
+            <span class="ico">✉️</span>
+            <input type="email" placeholder="Email" id="loginEmail" />
+          </div>
+          <div class="inp-wrap">
+            <span class="ico">🔒</span>
+            <input type="password" placeholder="Password" id="loginPw" />
+            <button class="eye-btn" onclick="togglePw('loginPw',this)">👁️</button>
+          </div>
+          <button class="auth-btn" id="loginBtn" onclick="doLogin()">
+            <span>Log In</span>
+          </button>
+          <div class="auth-msg" id="loginMsg"></div>
+        </div>
+
+        <!-- Signed In State -->
+        <div id="signedInView" style="display:none;text-align:center">
+          <div style="font-size:2.5rem;margin-bottom:8px">🎉</div>
+          <div style="font-weight:700;color:var(--on-surface);font-size:1rem" id="signedInName">Welcome!</div>
+          <div style="font-size:0.75rem;color:var(--on-surface-var);margin-top:4px" id="signedInEmail"></div>
+          <div class="logout-chip" onclick="doLogout()">🚪 Sign Out</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase Status Screen -->
+    <div class="screen" id="firebaseStatus">
+      <div style="padding:16px;padding-bottom:68px">
+        <div class="fb-title">🔥 Firebase Status</div>
+        <div class="fb-subtitle">Live connection diagnostics for your Firestore &amp; Auth</div>
+        <div class="fb-project-info">
+          <div class="fb-proj-row"><span class="fb-proj-key">Project ID</span><span
+              class="fb-proj-val">career-path-finder-7aa56</span></div>
+          <div class="fb-proj-row"><span class="fb-proj-key">Auth Domain</span><span
+              class="fb-proj-val">career-path-finder-7aa56.firebaseapp.com</span></div>
+          <div class="fb-proj-row"><span class="fb-proj-key">Protocol</span><span class="fb-proj-val"
+              id="diagProtocol">—</span></div>
+          <div class="fb-proj-row"><span class="fb-proj-key">Signed In As</span><span class="fb-proj-val"
+              id="diagUser">None</span></div>
+          <div class="fb-proj-row"><span class="fb-proj-key">SDK</span><span class="fb-proj-val">Firebase 10.8.0</span>
+          </div>
+        </div>
+        <button class="fb-check-btn" id="diagRunBtn" onclick="runFirebaseDiagnostics()">🔍 Run Live Connection
+          Test</button>
+        <div id="diagResults">
+          <div class="diag-card pend">
+            <div class="diag-header"><span class="diag-name">Awaiting test…</span><span
+                class="diag-badge pend">READY</span></div>
+            <div class="diag-detail">Click the button above to run all Firebase connection tests live.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav" style="justify-content:space-around">
+      <button class="bot-btn" id="bnHome" onclick="showScreen('home')"><span class="ico">🏠</span>Home</button>
+      <button class="bot-btn" id="bnAssess" onclick="showScreen('assessment')"><span class="ico">📝</span>Test</button>
+      <button class="bot-btn" id="bnDash" onclick="showScreen('dashboard')"><span class="ico">📊</span>Dash</button>
+      <button class="bot-btn" id="bnResult" onclick="showScreen('result')"><span class="ico">🎯</span>Results</button>
+      <button class="bot-btn" id="bnSignup" onclick="showScreen('signup')"><span class="ico">👤</span>Auth</button>
+      <button class="bot-btn" id="bnFb" onclick="showScreen('firebaseStatus')"><span class="ico">🔥</span>DB</button>
+    </div>
+  </div>
+
+  <!-- Protocol Warning Banner -->
+  <div class="proto-warn" id="protoWarn">
+    ⚠️ Firebase Auth requires <strong>localhost</strong> — opened via <code>file://</code> won't work.
+    &nbsp;<a onclick="window.open('http://localhost:5500','_blank')">👉 Click here to open on localhost:5500</a>
+    &nbsp;(local server is already running!)
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    //  FIREBASE INIT
+    // ─────────────────────────────────────────────
+    const firebaseConfig = {
+      apiKey: "AIzaSyCFiTiAcJfPjXpWviUuacmLf91lOITGs8s",
+      authDomain: "career-path-finder-7aa56.firebaseapp.com",
+      projectId: "career-path-finder-7aa56",
+      storageBucket: "career-path-finder-7aa56.firebasestorage.app",
+      messagingSenderId: "926470218645",
+      appId: "1:926470218645:web:d58fc123eb6d045475cc9c"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    // ─────────────────────────────────────────────
+    //  MOCK SEED DATA (mirrors MockData.kt)
+    // ─────────────────────────────────────────────
+    const SEED_QUESTIONS = [
+      { id: 1, text: "I enjoy solving complex mathematical problems.", category: "Logic", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 2, text: "I prefer working in a team rather than alone.", category: "Social", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 3, text: "I like to express myself through art or music.", category: "Creativity", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 4, text: "I am interested in how machines work.", category: "Technical", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 5, text: "I enjoy helping others solve their personal problems.", category: "Social", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 6, text: "I like to organize events and lead groups.", category: "Leadership", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 7, text: "I am curious about scientific experiments.", category: "Scientific", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 8, text: "I enjoy writing stories or poetry.", category: "Creativity", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 9, text: "I like to analyze data and find patterns.", category: "Logic", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] },
+      { id: 10, text: "I prefer hands-on work with tools.", category: "Technical", options: ["Strongly Agree", "Agree", "Neutral", "Disagree"] }
+    ];
+
+    const SEED_CAREERS = [
+      { id: "1", title: "Software Engineer", description: "Develops software applications.", salary: "$80k - $150k", skills: ["Coding", "Logic", "Problem Solving"], score: 0.85, color: "#6200EE" },
+      { id: "2", title: "Graphic Designer", description: "Creates visual concepts.", salary: "$40k - $90k", skills: ["Art", "Creativity", "Design Tools"], score: 0.45, color: "#FF5722" },
+      { id: "3", title: "Data Scientist", description: "Analyzes complex data.", salary: "$90k - $160k", skills: ["Math", "Statistics", "Python"], score: 0.80, color: "#03DAC6" },
+      { id: "4", title: "Nurse", description: "Provides patient care.", salary: "$60k - $100k", skills: ["Empathy", "Biology", "Patience"], score: 0.60, color: "#FFC107" },
+      { id: "5", title: "Project Manager", description: "Leads projects to completion.", salary: "$70k - $130k", skills: ["Leadership", "Communication", "Planning"], score: 0.75, color: "#E91E63" }
+    ];
+
+    // ─────────────────────────────────────────────
+    //  STATE
+    // ─────────────────────────────────────────────
+    let questions = [];
+    let careers = [];
+    let currentQ = 0;
+    let currentUser = null;
+    let dashAnimDone = false;
+
+    // ─────────────────────────────────────────────
+    //  SEED FIRESTORE IF EMPTY
+    // ─────────────────────────────────────────────
+    async function seedIfEmpty() {
+      try {
+        const qSnap = await db.collection('questions').limit(1).get();
+        if (qSnap.empty) {
+          showToast('🌱 Seeding questions to Firestore…');
+          const batch = db.batch();
+          SEED_QUESTIONS.forEach(q => {
+            const ref = db.collection('questions').doc(String(q.id));
+            batch.set(ref, q);
+          });
+          await batch.commit();
+          showToast('✅ Questions seeded!');
+        }
+
+        const cSnap = await db.collection('careers').limit(1).get();
+        if (cSnap.empty) {
+          showToast('🌱 Seeding careers to Firestore…');
+          const batch2 = db.batch();
+          SEED_CAREERS.forEach(c => {
+            const ref = db.collection('careers').doc(c.id);
+            batch2.set(ref, c);
+          });
+          await batch2.commit();
+          showToast('✅ Careers seeded!');
+        }
+      } catch (e) {
+        console.warn('Seed error (check Firestore rules):', e.message);
+        // Use local fallback
+        if (questions.length === 0) questions = SEED_QUESTIONS;
+        if (careers.length === 0) careers = SEED_CAREERS;
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    //  LOAD QUESTIONS FROM FIRESTORE
+    // ─────────────────────────────────────────────
+    async function loadQuestions() {
+      try {
+        const snap = await db.collection('questions').orderBy('id').get();
+        if (!snap.empty) {
+          questions = snap.docs.map(d => d.data());
+        } else {
+          questions = SEED_QUESTIONS;
+        }
+      } catch (e) {
+        console.warn('Questions load failed, using mock:', e.message);
+        questions = SEED_QUESTIONS;
+      }
+      renderQuestion();
+      document.getElementById('statQuestions').textContent = questions.length;
+      document.getElementById('dashQCount').textContent = questions.length;
+    }
+
+    // ─────────────────────────────────────────────
+    //  LOAD CAREERS FROM FIRESTORE
+    // ─────────────────────────────────────────────
+    async function loadCareers() {
+      try {
+        const snap = await db.collection('careers').get();
+        if (!snap.empty) {
+          careers = snap.docs.map(d => d.data());
+        } else {
+          careers = SEED_CAREERS;
+        }
+      } catch (e) {
+        console.warn('Careers load failed, using mock:', e.message);
+        careers = SEED_CAREERS;
+      }
+      document.getElementById('statCareers').textContent = careers.length;
+      document.getElementById('dashCCount').textContent = careers.length;
+      // Update stat doc count
+      document.getElementById('statUsers').textContent = questions.length + careers.length;
+    }
+
+    // ─────────────────────────────────────────────
+    //  RENDER QUESTION
+    // ─────────────────────────────────────────────
+    function renderQuestion() {
+      if (questions.length === 0) return;
+      const q = questions[currentQ];
+      const total = questions.length;
+      const pct = ((currentQ + 1) / total) * 100;
+
+      document.getElementById('qCounter').textContent = `${currentQ + 1}/${total}`;
+      document.getElementById('progFill').style.width = pct + '%';
+
+      const card = document.getElementById('qCard');
+      card.innerHTML = `
+    <div class="q-cat">${q.category || 'General'}</div>
+    <div class="q-text">${q.text}</div>
+    <div style="width:100%">
+      ${(q.options || ['Strongly Agree', 'Agree', 'Neutral', 'Disagree']).map((opt, i) => `
+        <button class="opt-btn" onclick="selectOption(${i})">
+          <span style="width:20px;height:20px;border-radius:50%;border:1.5px solid #555;display:inline-flex;align-items:center;justify-content:center;font-size:0.65rem;flex-shrink:0">${i + 1}</span>
+          ${opt}
+        </button>
+      `).join('')}
+    </div>
+  `;
+    }
+
+    function selectOption(idx) {
+      // Highlight selected
+      document.querySelectorAll('.opt-btn').forEach((b, i) => {
+        b.classList.toggle('selected', i === idx);
+      });
+      // Advance after short delay
+      setTimeout(() => {
+        if (currentQ < questions.length - 1) {
+          currentQ++;
+          renderQuestion();
+        } else {
+          currentQ = 0;
+          renderQuestion();
+          showScreen('result');
+          showToast('✅ Assessment complete! Showing results.');
+        }
+      }, 350);
+    }
+
+    // ─────────────────────────────────────────────
+    //  DRAW RADAR CHART
+    // ─────────────────────────────────────────────
+    function drawRadar() {
+      const canvas = document.getElementById('radarCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H / 2, r = 90;
+      const data = careers.length > 0 ? careers : SEED_CAREERS;
+      const n = data.length;
+      const step = (2 * Math.PI) / n;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Grid rings
+      for (let ring = 1; ring <= 4; ring++) {
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const angle = i * step - Math.PI / 2;
+          const rr = r * (ring / 4);
+          const x = cx + rr * Math.cos(angle);
+          const y = cy + rr * Math.sin(angle);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+
+      // Axis lines
+      for (let i = 0; i < n; i++) {
+        const angle = i * step - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+
+      // Data polygon
+      ctx.beginPath();
+      data.forEach((d, i) => {
+        const angle = i * step - Math.PI / 2;
+        const rr = r * (d.score || 0.5);
+        const x = cx + rr * Math.cos(angle);
+        const y = cy + rr * Math.sin(angle);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(0, 210, 255, 0.18)';
+      ctx.fill();
+      ctx.strokeStyle = '#00CFFF';
+      ctx.lineWidth = 2; ctx.stroke();
+
+      // Points + labels
+      data.forEach((d, i) => {
+        const angle = i * step - Math.PI / 2;
+        const rr = r * (d.score || 0.5);
+        const x = cx + rr * Math.cos(angle);
+        const y = cy + rr * Math.sin(angle);
+
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = d.color || '#9581FF'; ctx.fill();
+
+        const lx = cx + (r + 20) * Math.cos(angle);
+        const ly = cy + (r + 20) * Math.sin(angle);
+        ctx.fillStyle = '#aaa';
+        ctx.font = '9px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(d.title ? d.title.split(' ')[0] : '', lx, ly);
+      });
+
+      // Render rec cards
+      const recList = document.getElementById('recList');
+      const sorted = [...data].sort((a, b) => (b.score || 0) - (a.score || 0));
+      recList.innerHTML = sorted.map(d => `
+    <div class="rec-card">
+      <div>
+        <div class="rec-left">
+          <div class="rec-dot" style="background:${d.color || '#9581FF'}"></div>
+          <div>
+            <div class="rec-name">${d.title}</div>
+            <div style="font-size:0.68rem;color:var(--on-surface-var)">${d.salary || ''}</div>
+          </div>
+        </div>
+        <div class="rec-bar-wrap" style="margin-top:6px">
+          <div class="rec-bar" style="width:${((d.score || 0.5) * 100)}%;background:${d.color || '#9581FF'}"></div>
+        </div>
+      </div>
+      <div class="rec-match">${Math.round((d.score || 0.5) * 100)}% Match</div>
+    </div>
+  `).join('');
+    }
+
+    // ─────────────────────────────────────────────
+    //  DASHBOARD ANIMATION
+    // ─────────────────────────────────────────────
+    function animateDashboard() {
+      if (dashAnimDone) return;
+      dashAnimDone = true;
+      let pct = 0; const target = 75;
+      const circumference = 2 * Math.PI * 34;
+      const iv = setInterval(() => {
+        pct++;
+        document.getElementById('dashPct').textContent = pct + '%';
+        document.getElementById('ringFill').style.strokeDashoffset = circumference - (pct / 100) * circumference;
+        if (pct >= target) clearInterval(iv);
+      }, 14);
+    }
+
+    // ─────────────────────────────────────────────
+    //  AUTH
+    // ─────────────────────────────────────────────
+    auth.onAuthStateChanged(user => {
+      currentUser = user;
+      if (user) {
+        const name = user.displayName || user.email.split('@')[0];
+        document.getElementById('statusUser').textContent = '🟢 ' + name;
+        document.getElementById('heroUser').textContent = '👋 Hi, ' + name + '!';
+        document.getElementById('dashAuthInfo').textContent = '🔥 Synced as ' + user.email;
+        // Show signed-in state
+        document.getElementById('authCard').querySelector('.auth-tabs').style.display = 'none';
+        document.getElementById('formSignup').style.display = 'none';
+        document.getElementById('formLogin').style.display = 'none';
+        document.getElementById('signedInView').style.display = 'block';
+        document.getElementById('signedInName').textContent = 'Welcome, ' + name + '!';
+        document.getElementById('signedInEmail').textContent = user.email;
+      } else {
+        document.getElementById('statusUser').textContent = 'Not signed in';
+        document.getElementById('heroUser').textContent = '👋 Sign in to save progress';
+        document.getElementById('dashAuthInfo').textContent = '⚠️ Not signed in — data not saved';
+        document.getElementById('authCard').querySelector('.auth-tabs').style.display = 'flex';
+        document.getElementById('signedInView').style.display = 'none';
+        switchAuthTab('signup');
+      }
+    });
+
+    function switchAuthTab(tab) {
+      document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
+      document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+      document.getElementById('formSignup').classList.toggle('active', tab === 'signup');
+      document.getElementById('formLogin').classList.toggle('active', tab === 'login');
+    }
+
+    async function doSignup() {
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const pw = document.getElementById('signupPw').value;
+      const msg = document.getElementById('signupMsg');
+      const btn = document.getElementById('signupBtn');
+
+      // Guard: warn if file:// protocol
+      if (location.protocol === 'file:') {
+        setMsg(msg, '🌐 Open via localhost:5500 — Auth does not work on file://', 'error');
+        document.getElementById('protoWarn').classList.add('show');
+        return;
+      }
+      if (!email || !pw) { setMsg(msg, 'Please fill in all fields.', 'error'); return; }
+      if (pw.length < 6) { setMsg(msg, 'Password must be at least 6 characters.', 'error'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0"></div> Creating…';
+      setMsg(msg, '', '');
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pw);
+        if (name) await cred.user.updateProfile({ displayName: name });
+        // Save user profile to Firestore
+        await db.collection('users').doc(cred.user.uid).set({
+          name, email,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          progress: 0
+        });
+        setMsg(msg, '✅ Account created! Welcome aboard.', 'success');
+        showToast('🎉 Welcome, ' + (name || email) + '!');
+        setTimeout(() => showScreen('home'), 1200);
+      } catch (e) {
+        console.error('Signup error:', e.code, e.message);
+        setMsg(msg, '❌ ' + friendlyError(e.code), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Create Account</span>';
+      }
+    }
+
+    async function doLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const pw = document.getElementById('loginPw').value;
+      const msg = document.getElementById('loginMsg');
+      const btn = document.getElementById('loginBtn');
+
+      // Guard: warn if file:// protocol
+      if (location.protocol === 'file:') {
+        setMsg(msg, '🌐 Open via localhost:5500 — Auth does not work on file://', 'error');
+        document.getElementById('protoWarn').classList.add('show');
+        return;
+      }
+      if (!email || !pw) { setMsg(msg, 'Please fill in all fields.', 'error'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0"></div> Logging in…';
+      setMsg(msg, '', '');
+      try {
+        await auth.signInWithEmailAndPassword(email, pw);
+        setMsg(msg, '✅ Logged in!', 'success');
+        showToast('👋 Welcome back!');
+        setTimeout(() => showScreen('home'), 800);
+      } catch (e) {
+        console.error('Login error:', e.code, e.message);
+        setMsg(msg, '❌ ' + friendlyError(e.code), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Log In</span>';
+      }
+    }
+
+    async function doLogout() {
+      await auth.signOut();
+      showToast('👋 Signed out.');
+    }
+
+    function setMsg(el, text, type) {
+      el.textContent = text;
+      el.className = 'auth-msg ' + type;
+    }
+
+    function friendlyError(code) {
+      const map = {
+        'auth/email-already-in-use': 'Email already registered. Try logging in.',
+        'auth/invalid-email': 'Invalid email address format.',
+        'auth/weak-password': 'Password too weak (min 6 characters).',
+        'auth/user-not-found': 'No account found with this email.',
+        'auth/wrong-password': 'Incorrect password. Please try again.',
+        'auth/invalid-credential': 'Wrong email or password.',
+        'auth/network-request-failed': 'Network error — check your internet connection.',
+        'auth/operation-not-allowed': '⚙️ Email/Password sign-in is NOT enabled in Firebase Console. Go to Authentication → Sign-in method → Enable Email/Password.',
+        'auth/unauthorized-domain': '🌐 This domain is not authorized. Open via http://localhost:5500 instead of file://.',
+        'auth/internal-error': 'Internal Firebase error. Make sure you are on localhost, not file://.',
+        'auth/too-many-requests': 'Too many attempts. Please wait a moment.',
+        'auth/user-disabled': 'This account has been disabled.',
+        'auth/requires-recent-login': 'Please log out and log back in.',
+        'auth/missing-email': 'Please enter an email address.',
+        'auth/missing-password': 'Please enter a password.',
+      };
+      const msg = map[code];
+      if (!msg) console.warn('Unknown Firebase error code:', code);
+      return msg || `Error (${code}). Check console for details.`;
+    }
+
+    // ─────────────────────────────────────────────
+    //  UTILS
+    // ─────────────────────────────────────────────
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+      else { inp.type = 'password'; btn.textContent = '👁️'; }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    function updateClock() {
+      const d = new Date();
+      document.getElementById('clock').textContent =
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    updateClock(); setInterval(updateClock, 30000);
+
+    // ─────────────────────────────────────────────
+    //  SCREEN SWITCHING
+    // ─────────────────────────────────────────────
+    const NAV_MAP = { home: 'bnHome', assessment: 'bnAssess', dashboard: 'bnDash', result: 'bnResult', signup: 'bnSignup', firebaseStatus: 'bnFb' };
+
+    // ─────────────────────────────────────────────
+    //  FIREBASE DIAGNOSTICS
+    // ─────────────────────────────────────────────
+    async function runFirebaseDiagnostics() {
+      const btn = document.getElementById('diagRunBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div> Running…';
+
+      document.getElementById('diagProtocol').textContent = location.protocol + '//' + location.hostname + (location.port ? ':' + location.port : '');
+      const cu = auth.currentUser;
+      document.getElementById('diagUser').textContent = cu ? cu.email : 'Not signed in';
+
+      const TESTS = [
+        { key: 'sdk', name: 'Firebase SDK Initialized' },
+        { key: 'fsRead', name: 'Firestore Read — questions' },
+        { key: 'fsRead2', name: 'Firestore Read — careers' },
+        { key: 'fsWrite', name: 'Firestore Write — ping test' },
+        { key: 'auth', name: 'Firebase Auth SDK' },
+        { key: 'domain', name: 'Authorized Domain Check' },
+        { key: 'emailpw', name: 'Email/Password Sign-in' },
+      ];
+
+      const container = document.getElementById('diagResults');
+      container.innerHTML = TESTS.map(t => `
+        <div class="diag-card pend" id="dc_${t.key}">
+          <div class="diag-header">
+            <span class="diag-name">${t.name}</span>
+            <span class="diag-badge pend" id="db_${t.key}">⏳</span>
+          </div>
+          <div class="diag-detail" id="dd_${t.key}">Testing…</div>
+        </div>`).join('');
+
+      function pass(key, msg) { _setDiag(key, 'ok', '✅ OK', msg); }
+      function fail(key, msg) { _setDiag(key, 'fail', '❌ FAIL', msg); }
+      function warn(key, msg) { _setDiag(key, 'warn', '⚠️ WARN', msg); }
+      function _setDiag(key, cls, badge, detail) {
+        document.getElementById('dc_' + key).className = 'diag-card ' + cls;
+        const b = document.getElementById('db_' + key);
+        b.className = 'diag-badge ' + cls; b.textContent = badge;
+        document.getElementById('dd_' + key).textContent = detail;
+      }
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+
+      // 1 - SDK
+      try { firebase.app(); pass('sdk', 'Firebase app object ready. App name: [DEFAULT], Project: career-path-finder-7aa56'); }
+      catch (e) { fail('sdk', 'SDK not initialized: ' + e.message); }
+      await wait(250);
+
+      // 2 - Firestore read questions
+      try {
+        const s = await db.collection('questions').limit(3).get();
+        s.empty
+          ? warn('fsRead', 'Collection "questions" is empty — will be seeded automatically on Home screen.')
+          : pass('fsRead', `✅ Firestore is CONNECTED. Read ${s.size} document(s) from "questions" collection.`);
+      } catch (e) {
+        e.code === 'permission-denied'
+          ? fail('fsRead', 'PERMISSION DENIED. Update Firestore rules to: allow read, write: if true;')
+          : fail('fsRead', e.code + ' — ' + e.message.slice(0, 100));
+      }
+      await wait(250);
+
+      // 3 - Firestore read careers
+      try {
+        const s = await db.collection('careers').get();
+        s.empty
+          ? warn('fsRead2', 'Collection "careers" is empty — will auto-seed.')
+          : pass('fsRead2', `Read ${s.size} career doc(s). Firestore DB operational.`);
+      } catch (e) {
+        e.code === 'permission-denied'
+          ? fail('fsRead2', 'PERMISSION DENIED on "careers" collection.')
+          : fail('fsRead2', e.code);
+      }
+      await wait(250);
+
+      // 4 - Firestore write
+      try {
+        await db.collection('_diag').doc('ping').set({ ts: firebase.firestore.FieldValue.serverTimestamp() });
+        await db.collection('_diag').doc('ping').delete();
+        pass('fsWrite', 'Write + delete succeeded. Firestore rules allow read/write.');
+      } catch (e) {
+        e.code === 'permission-denied'
+          ? fail('fsWrite', 'WRITE BLOCKED. Set Firestore rules: allow read, write: if true;')
+          : fail('fsWrite', e.code + ' — ' + e.message.slice(0, 80));
+      }
+      await wait(250);
+
+      // 5 - Auth SDK
+      try {
+        auth.app
+          ? pass('auth', 'Auth SDK initialized. Current user: ' + (auth.currentUser ? auth.currentUser.email : 'None (not signed in)'))
+          : fail('auth', 'Auth SDK not init.');
+      } catch (e) { fail('auth', e.message); }
+      await wait(250);
+
+      // 6 - Domain
+      if (location.protocol === 'file:') {
+        fail('domain', 'file:// protocol detected. Auth CANNOT work here. Open at http://localhost:5500');
+      } else if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+        pass('domain', 'Running on ' + location.origin + '. localhost is an authorized Firebase domain — Auth will work.');
+      } else {
+        warn('domain', 'Domain is ' + location.hostname + '. Ensure it is added to Firebase Console → Auth → Authorized Domains.');
+      }
+      await wait(250);
+
+      // 7 - Email/Password enabled
+      try {
+        await auth.signInWithEmailAndPassword('__probe__@x.invalid', 'dummy');
+        pass('emailpw', 'Email/Password auth is ENABLED.');
+      } catch (e) {
+        if (['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-email'].includes(e.code)) {
+          pass('emailpw', 'Email/Password is ENABLED in Firebase Console. (Expected rejection for probe email)');
+        } else if (e.code === 'auth/operation-not-allowed') {
+          fail('emailpw', 'Email/Password NOT enabled! Go to Firebase Console → Authentication → Sign-in method → Enable Email/Password.');
+        } else if (e.code === 'auth/unauthorized-domain') {
+          warn('emailpw', 'Cannot test from file://. Open at localhost:5500 to test auth.');
+        } else {
+          warn('emailpw', 'Could not determine status. Code: ' + e.code);
+        }
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '🔄 Re-run Test';
+    }
+
+    // ─────────────────────────────────────────────
+    //  AUTH STATE OBSERVER
+    // ─────────────────────────────────────────────
+    auth.onAuthStateChanged(user => {
+      currentUser = user;
+      const authCard = document.getElementById('authCard');
+      const authTabs = authCard ? authCard.querySelector('.auth-tabs') : null;
+      const fSignup = document.getElementById('formSignup');
+      const fLogin = document.getElementById('formLogin');
+      const signedView = document.getElementById('signedInView');
+
+      if (user) {
+        const name = user.displayName || user.email.split('@')[0];
+        // Status bar & hero
+        const su = document.getElementById('statusUser');
+        const hu = document.getElementById('heroUser');
+        const di = document.getElementById('dashAuthInfo');
+        if (su) su.textContent = '🟢 ' + name;
+        if (hu) hu.textContent = '👋 Hi, ' + name + '!';
+        if (di) di.textContent = '🔥 Synced as ' + user.email;
+        // Show signed-in view, hide forms
+        if (authTabs) authTabs.style.display = 'none';
+        if (fSignup) fSignup.style.display = 'none';
+        if (fLogin) fLogin.style.display = 'none';
+        if (signedView) {
+          signedView.style.display = 'block';
+          const sn = document.getElementById('signedInName');
+          const se = document.getElementById('signedInEmail');
+          if (sn) sn.textContent = 'Welcome, ' + name + '!';
+          if (se) se.textContent = user.email;
+        }
+      } else {
+        const su = document.getElementById('statusUser');
+        const hu = document.getElementById('heroUser');
+        const di = document.getElementById('dashAuthInfo');
+        if (su) su.textContent = 'Not signed in';
+        if (hu) hu.textContent = '👋 Sign in to save progress';
+        if (di) di.textContent = '⚠️ Not signed in — data not saved';
+        // Restore forms
+        if (authTabs) authTabs.style.display = 'flex';
+        if (fSignup) fSignup.style.display = '';
+        if (fLogin) fLogin.style.display = '';
+        if (signedView) signedView.style.display = 'none';
+        switchAuthTab('signup');
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    //  AUTH TAB SWITCHER
+    // ─────────────────────────────────────────────
+    function switchAuthTab(tab) {
+      const tabs = ['signup', 'login'];
+      tabs.forEach(t => {
+        const tabEl = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        const formEl = document.getElementById('form' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (tabEl) tabEl.classList.toggle('active', t === tab);
+        if (formEl) formEl.classList.toggle('active', t === tab);
+      });
+    }
+
+    // ─────────────────────────────────────────────
+    //  SIGN UP
+    // ─────────────────────────────────────────────
+    async function doSignup() {
+      const name = (document.getElementById('signupName') || {}).value?.trim() || '';
+      const email = (document.getElementById('signupEmail') || {}).value?.trim() || '';
+      const pw = (document.getElementById('signupPw') || {}).value || '';
+      const msg = document.getElementById('signupMsg');
+      const btn = document.getElementById('signupBtn');
+
+      // Warn if file:// protocol
+      if (location.protocol === 'file:') {
+        setMsg(msg, '🌐 Please open via http://localhost:5500 — Auth does not work on file://', 'error');
+        document.getElementById('protoWarn')?.classList.add('show');
+        return;
+      }
+      if (!email) { setMsg(msg, 'Please enter your email.', 'error'); return; }
+      if (!pw) { setMsg(msg, 'Please enter a password.', 'error'); return; }
+      if (pw.length < 6) { setMsg(msg, 'Password must be at least 6 characters.', 'error'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div> Creating…';
+      setMsg(msg, '', '');
+
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pw);
+        if (name) await cred.user.updateProfile({ displayName: name });
+        // Save to Firestore users collection
+        await db.collection('users').doc(cred.user.uid).set({
+          name: name || email.split('@')[0],
+          email: email,
+          uid: cred.user.uid,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          progress: 0
+        });
+        setMsg(msg, '✅ Account created successfully!', 'success');
+        showToast('🎉 Welcome, ' + (name || email.split('@')[0]) + '!');
+        setTimeout(() => showScreen('home'), 1500);
+      } catch (e) {
+        console.error('Signup error:', e.code, e.message);
+        setMsg(msg, '❌ ' + friendlyError(e.code), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Create Account</span>';
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    //  LOGIN
+    // ─────────────────────────────────────────────
+    async function doLogin() {
+      const email = (document.getElementById('loginEmail') || {}).value?.trim() || '';
+      const pw = (document.getElementById('loginPw') || {}).value || '';
+      const msg = document.getElementById('loginMsg');
+      const btn = document.getElementById('loginBtn');
+
+      // Warn if file:// protocol
+      if (location.protocol === 'file:') {
+        setMsg(msg, '🌐 Please open via http://localhost:5500 — Auth does not work on file://', 'error');
+        document.getElementById('protoWarn')?.classList.add('show');
+        return;
+      }
+      if (!email) { setMsg(msg, 'Please enter your email.', 'error'); return; }
+      if (!pw) { setMsg(msg, 'Please enter your password.', 'error'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></div> Logging in…';
+      setMsg(msg, '', '');
+
+      try {
+        await auth.signInWithEmailAndPassword(email, pw);
+        setMsg(msg, '✅ Logged in!', 'success');
+        showToast('👋 Welcome back!');
+        setTimeout(() => showScreen('home'), 800);
+      } catch (e) {
+        console.error('Login error:', e.code, e.message);
+        setMsg(msg, '❌ ' + friendlyError(e.code), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Log In</span>';
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    //  LOGOUT
+    // ─────────────────────────────────────────────
+    async function doLogout() {
+      try {
+        await auth.signOut();
+        showToast('👋 Signed out successfully.');
+        showScreen('signup');
+      } catch (e) {
+        showToast('❌ Sign out failed: ' + e.message);
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    //  HELPERS
+    // ─────────────────────────────────────────────
+    function setMsg(el, text, type) {
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'auth-msg' + (type ? ' ' + type : '');
+    }
+
+    function friendlyError(code) {
+      const map = {
+        'auth/email-already-in-use': 'This email is already registered. Try logging in instead.',
+        'auth/invalid-email': 'Invalid email address format.',
+        'auth/weak-password': 'Password is too weak — use at least 6 characters.',
+        'auth/user-not-found': 'No account found with this email. Please sign up first.',
+        'auth/wrong-password': 'Incorrect password. Please try again.',
+        'auth/invalid-credential': 'Wrong email or password. Please check and try again.',
+        'auth/network-request-failed': 'Network error — check your internet connection.',
+        'auth/operation-not-allowed': '⚙️ Email/Password sign-in is NOT enabled. Go to Firebase Console → Authentication → Sign-in method → Enable Email/Password.',
+        'auth/unauthorized-domain': '🌐 Unauthorized domain. Please open at http://localhost:5500 instead of file://.',
+        'auth/internal-error': '⚠️ Internal error. Make sure you are on http://localhost:5500, not file://.',
+        'auth/too-many-requests': 'Too many failed attempts. Please wait a moment and try again.',
+        'auth/user-disabled': 'This account has been disabled.',
+        'auth/missing-email': 'Please enter your email address.',
+        'auth/missing-password': 'Please enter your password.',
+      };
+      const friendly = map[code];
+      if (!friendly) console.warn('Unknown Firebase Auth error code:', code);
+      return friendly || 'An error occurred (' + (code || 'unknown') + '). Check the browser console for details.';
+    }
+
+    function togglePw(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+      else { inp.type = 'password'; btn.textContent = '👁️'; }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function updateClock() {
+      const d = new Date();
+      const el = document.getElementById('clock');
+      if (el) el.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // ─────────────────────────────────────────────
+    //  SCREEN SWITCHING
+    // ─────────────────────────────────────────────
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.bot-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        if (t.getAttribute('onclick') && t.getAttribute('onclick').includes(id)) t.classList.add('active');
+      });
+      if (NAV_MAP[id]) document.getElementById(NAV_MAP[id]).classList.add('active');
+
+      if (id === 'result') setTimeout(drawRadar, 80);
+      if (id === 'dashboard') setTimeout(animateDashboard, 120);
+    }
+
+    // ─────────────────────────────────────────────
+    //  INIT
+    // ─────────────────────────────────────────────
+    (async () => {
+      // Show banner if opened via file:// — auth won't work
+      if (location.protocol === 'file:') {
+        document.getElementById('protoWarn').classList.add('show');
+        document.body.style.paddingTop = '48px';
+      }
+
+      await seedIfEmpty();
+      await Promise.all([loadQuestions(), loadCareers()]);
+
+      const proto = location.protocol === 'file:'
+        ? '⚠️ Auth disabled on file:// — use localhost:5500'
+        : '🔥 Firebase connected!';
+      showToast(proto);
+    })();
+  </script>
+</body>
+
+</html>

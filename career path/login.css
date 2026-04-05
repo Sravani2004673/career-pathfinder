@@ -1,0 +1,110 @@
+*/
+* {
+box-sizing: border-box;
+}
+body {
+margin: 0;
+height: 100vh;
+font-family: 'Segoe UI', sans-serif;
+background: linear-gradient(135deg, #141e30, #243b55);
+display: flex;
+justify-content: center;
+align-items: center;
+}
+.login-wrapper {
+width: 100%;
+display: flex;
+justify-content: center;
+align-items: center;
+}
+.login-card {
+background: #ffffff;
+padding: 45px;
+width: 360px;
+border-radius: 16px;
+text-align: center;
+box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+animation: slideIn 0.9s ease;
+}
+.login-card h2 {
+margin-bottom: 5px;
+color: #222;
+}
+
+
+.login-card p {
+margin-bottom: 25px;
+color: #666;
+}
+
+
+.input-group {
+position: relative;
+margin-bottom: 25px;
+}
+.input-group input {
+width: 100%;
+padding: 12px 10px;
+border: none;
+border-bottom: 2px solid #ccc;
+outline: none;
+font-size: 16px;
+background: transparent;
+}
+
+
+.input-group label {
+position: absolute;
+top: 12px;
+left: 10px;
+color: #999;
+pointer-events: none;
+transition: 0.3s;
+}
+.input-group input:focus + label,
+.input-group input:valid + label {
+top: -10px;
+font-size: 12px;
+color: #667eea;
+}
+
+
+button {
+width: 100%;
+padding: 14px;
+border: none;
+border-radius: 30px;
+background: #667eea;
+color: white;
+font-size: 16px;
+cursor: pointer;
+margin-top: 10px;
+transition: background 0.3s ease;
+}
+button:hover {
+background: #5563d6;
+}
+
+
+.links {
+margin-top: 20px;
+}
+
+
+.links a {
+text-decoration: none;
+color: #667eea;
+font-size: 14px;
+}
+
+
+@keyframes slideIn {
+from {
+opacity: 0;
+transform: translateY(40px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
